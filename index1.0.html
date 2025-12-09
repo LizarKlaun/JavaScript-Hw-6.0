@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Movie Search (JSON only)</title>
+<style>
+ body { font-family: Arial; padding: 20px; }
+ .movie { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+ .pagination button { margin: 3px; }
+</style>
+</head>
+<body>
+<h2>Movie Search</h2>
+
+<div>
+<label>Title:</label>
+<input type="text" id="searchTitle">
+<label>Type:</label>
+<select id="searchType">
+<option value="movie">Movie</option>
+<option value="series">Series</option>
+<option value="episode">Episode</option>
+</select>
+<button id="btnSearch">Search</button>
+</div>
+
+<h3>Results:</h3>
+<div id="results"></div>
+<div class="pagination" id="pages"></div>
+
+<h3>Details:</h3>
+<div id="details"></div>
+
+<script>
+    //чёто не нравится ему мой код(
+    const API = "http://www.omdbapi.com/?apikey=################";
+
+    function renderMovies(list){
+        const box = document.getElementById("results");
+        box.innerHTML = "";
+        list.forEach(m=>{
+            const d = document.createElement("div");
+            d.className="movie";
+            d.innerHTML = `<b>${m.Title}</b> (${m.Year})<br>Type: ${m.Type}<br>` +
+            `<button onclick=\"loadDetails('${m.imdbID}')\">Details</button>`;
+            box.appendChild(d);
+        });
+    }
+
+    function renderPages(total, title, type){
+        const pages = Math.ceil(total / 10);
+        const box = document.getElementById("pages");
+        box.innerHTML = "";
+        for(let p=1;p<=pages;p++){
+            const b = document.createElement("button");
+            b.innerText = p;
+            b.onclick = ()=> search(title,type,p);
+            box.appendChild(b);
+        }
+    }
+
+    function search(title,type,page=1){
+        lol = `${API}?t=${title}&type=${type}&page=${page}`;
+        console.log(lol);
+        fetch(`${API}?s=${title}&type=${type}&page=${page}`)
+            .then(r=>r.json())
+            .then(data=>{
+                if(data.Response === "False"){
+                    document.getElementById("results").innerText = "Movie not found!";
+                    document.getElementById("pages").innerHTML = "";
+                    return;
+                }
+                renderMovies(data.Search);
+                renderPages(data.totalResults,title,type);
+            });
+    }
+
+    function loadDetails(id){
+        fetch(`${API}&i=${id}`)
+        .then(r=>r.json())
+        .then(d=>{
+            document.getElementById("details").innerHTML = `
+                <h4>${d.Title}</h4>
+                <p>Year: ${d.Year}</p>
+                <p>Genre: ${d.Genre}</p>
+                <p>Actors: ${d.Actors}</p>
+                <p>Plot: ${d.Plot}</p>`;
+        });
+    }
+
+    btnSearch.onclick = ()=>{
+        const title = searchTitle.value.trim();
+        const type = searchType.value;
+        if(!title){ alert("Enter title"); return; }
+        search(title,type,1);
+    };
+</script>
+</body>
+</html>
